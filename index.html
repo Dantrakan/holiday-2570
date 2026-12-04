@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f1f3f6" />
+  <title>ปฏิทินวันหยุด 2570 (2027) — Plai &amp; Dan</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- 1. COMPACT STICKY TOP BAR (Always slim & tidy on mobile + desktop) -->
+  <nav class="sticky-bar no-print">
+    <div class="sticky-inner">
+      <div class="brand-mini">
+        <img src="icon.svg" alt="" class="brand-ico" />
+        <span class="brand-year tabular">2570</span>
+        <span class="brand-ad tabular">2027</span>
+      </div>
+
+      <!-- Primary Person Switcher -->
+      <div class="person-tabs" role="tablist" aria-label="เลือกปฏิทิน">
+        <button class="person-tab active" data-view="plai" role="tab">Plai</button>
+        <button class="person-tab" data-view="dan" role="tab">Dan</button>
+        <button class="person-tab" data-view="compare" role="tab">เทียบคู่</button>
+      </div>
+
+      <!-- Compact Utility Icons -->
+      <div class="top-actions">
+        <button id="btnTheme" class="icon-btn" type="button" title="สลับโหมดสว่าง / มืด" aria-label="สลับธีม">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg>
+        </button>
+        <button id="btnPrint" class="icon-btn hide-xs" type="button" title="พิมพ์ / บันทึก PDF" aria-label="พิมพ์">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+        </button>
+        <button id="btnNotesOverview" class="icon-btn" type="button" title="สรุปวันลา โน้ต และตั้งค่า" aria-label="สรุปวันลาและโน้ต">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span id="navCountDot" class="nav-badge" hidden>0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <div id="calRoot" class="cal-wrap">
+
+    <!-- Print-Only Clean Title -->
+    <div class="print-only-head">
+      <h1 id="printTitle">ปฏิทินวันหยุดประจำปี 2570 (2027)</h1>
+      <span id="printSub"></span>
+    </div>
+
+    <!-- 2. ORGANIZED SUMMARY + FILTER SECTION (Scrolls naturally — never blocks view!) -->
+    <section class="hero-strip no-print">
+      <!-- 3 Clean KPI Cards -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <span class="kpi-label" id="kpiHolidayLabel">วันหยุดบริษัท (Plai)</span>
+          <strong class="kpi-val tabular" id="kpiHolidayVal">18 วัน</strong>
+        </div>
+        <button class="kpi-card kpi-click" id="kpiLeaveCard" type="button">
+          <span class="kpi-label">แผนลาพักร้อน</span>
+          <strong class="kpi-val tabular" id="kpiLeaveVal">0 / 10 วัน</strong>
+        </button>
+        <button class="kpi-card kpi-click" id="kpiNoteCard" type="button">
+          <span class="kpi-label">โน้ตที่จดไว้</span>
+          <strong class="kpi-val tabular" id="kpiNoteVal">0 รายการ</strong>
+        </button>
+      </div>
+
+      <!-- Clean Filter Toggles + Legend Row -->
+      <div class="toolbar-row">
+        <div class="toggle-group">
+          <button id="btnBridge" class="pill-toggle" type="button">
+            <span class="toggle-dot" style="background:var(--bridge);"></span>
+            <span>วันน่าลาต่อ</span>
+          </button>
+          <button id="btnLongWeekend" class="pill-toggle" type="button">
+            <span class="toggle-dot" style="background:var(--long-border);"></span>
+            <span>หยุดยาว 3–4 วัน</span>
+          </button>
+        </div>
+
+        <div id="legendBar" class="legend-bar"></div>
+      </div>
+
+      <!-- Quick Month Jump Strip (1-tap jump to any month!) -->
+      <div id="monthJumpBar" class="month-jump" aria-label="ข้ามไปยังเดือน"></div>
+    </section>
+
+    <!-- Collapsible Smart Bridge Deals Card (Shows only when "วันน่าลาต่อ" is ON) -->
+    <section id="bridgeBanner" class="bridge-banner no-print" hidden>
+      <div class="bridge-head">
+        <span class="bridge-title">ช่วงวันน่าลาต่อที่คุ้มที่สุดในปี 2570 (แตะเพื่อลองติ๊กลา)</span>
+      </div>
+      <div id="bridgeDealsGrid" class="bridge-deals"></div>
+    </section>
+
+    <!-- 3. 12-MONTH CALENDAR GRID -->
+    <main id="calendarGrid" class="cal-grid"></main>
+
+    <!-- 4. CLEAN FOOTER -->
+    <footer class="cal-footer">
+      <span id="footerNote"></span>
+      <span class="no-print">แตะวันที่ใดก็ได้เพื่อ <strong>ติ๊กลา</strong> หรือ <strong>จดโน้ตสั้นๆ</strong> · บันทึกอัตโนมัติ</span>
+    </footer>
+  </div>
+
+  <!-- ======================================================================
+       BOTTOM-SHEET 1: DAY LEAVE PLANNER & QUICK NOTE
+       ====================================================================== -->
+  <div id="dayModal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div id="modalDateTitle" class="modal-title"></div>
+          <div id="modalDateSub" class="modal-sub"></div>
+        </div>
+        <button class="close-btn" data-close-modal type="button" aria-label="ปิด">×</button>
+      </div>
+
+      <div class="modal-section">
+        <div class="section-row">
+          <span class="section-label">วางแผนลาพักร้อนวันนี้</span>
+          <button id="btnLeaveBoth" class="mini-link" type="button">ติ๊กลาทั้งคู่</button>
+        </div>
+        <div class="leave-grid">
+          <label class="leave-box plai">
+            <input id="chkLeavePlai" type="checkbox" />
+            <span>Plai ลาวันนี้</span>
+          </label>
+          <label class="leave-box dan">
+            <input id="chkLeaveDan" type="checkbox" />
+            <span>Dan ลาวันนี้</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <span class="section-label">โน้ตสั้นๆ (แสดงเป็นจุดสีเล็กๆ บนวันที่)</span>
+        <input id="inputDayNote" class="note-input" type="text" maxlength="100" placeholder="เช่น ทริปญี่ปุ่น, กลับบ้าน, จองโรงแรม..." autocomplete="off" />
+        <div class="quick-tags">
+          <button type="button" data-quick-tag="✈️ ทริปเที่ยว" class="tag-chip">✈️ ทริปเที่ยว</button>
+          <button type="button" data-quick-tag="🏠 กลับบ้าน" class="tag-chip">🏠 กลับบ้าน</button>
+          <button type="button" data-quick-tag="📌 ธุระส่วนตัว" class="tag-chip">📌 ธุระส่วนตัว</button>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btnClearDay" class="text-danger-btn" type="button">ล้างวันนี้</button>
+        <div class="foot-actions">
+          <button class="btn-soft" data-close-modal type="button">ยกเลิก</button>
+          <button id="btnSaveDay" class="btn-solid" type="button">บันทึก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       BOTTOM-SHEET 2: OVERVIEW, QUOTA, PRINT & JSON SHARE
+       ====================================================================== -->
+  <div id="overviewModal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">สรุปวันลา · โน้ต · ตั้งค่า</div>
+          <div id="overviewQuotaSub" class="modal-sub tabular"></div>
+        </div>
+        <button class="close-btn" data-close-modal type="button" aria-label="ปิด">×</button>
+      </div>
+
+      <div class="quota-editor">
+        <label class="quota-field">
+          <span>โควตาลา Plai (วัน/ปี)</span>
+          <input id="inputQuotaPlai" type="number" min="1" max="60" inputmode="numeric" />
+        </label>
+        <label class="quota-field">
+          <span>โควตาลา Dan (วัน/ปี)</span>
+          <input id="inputQuotaDan" type="number" min="1" max="60" inputmode="numeric" />
+        </label>
+      </div>
+
+      <div id="overviewList" class="overview-list"></div>
+
+      <div class="modal-foot">
+        <div class="foot-actions">
+          <button id="btnPrintFromSheet" class="btn-soft" type="button">พิมพ์ / PDF</button>
+          <button id="btnExportJson" class="btn-soft" type="button">ส่งออก</button>
+          <label class="btn-soft">
+            <span>นำเข้า</span>
+            <input id="inputImportJson" type="file" accept=".json" hidden />
+          </label>
+        </div>
+        <button id="btnResetAllPlans" class="text-danger-btn" type="button">ล้างหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Feedback -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

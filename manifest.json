@@ -1,0 +1,15 @@
+{
+  "name": "ปฏิทินวันหยุด 2570 — Plai & Dan",
+  "short_name": "วันหยุด 2570",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f3f6",
+  "theme_color": "#f1f3f6",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
