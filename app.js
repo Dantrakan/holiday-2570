@@ -24,6 +24,29 @@ const DAN_WEEKDAY_HOLIDAYS = new Set([
 ]);
 const DAN_SAT_NOSUB = new Set(['2027-05-01','2027-10-23']);
 
+const HOLIDAY_NAMES = {
+  '2027-01-01': 'วันขึ้นปีใหม่',
+  '2027-02-22': 'ชดเชยวันมาฆบูชา',
+  '2027-04-06': 'วันจักรี',
+  '2027-04-13': 'วันสงกรานต์',
+  '2027-04-14': 'วันสงกรานต์',
+  '2027-04-15': 'วันสงกรานต์',
+  '2027-05-01': 'วันแรงงานแห่งชาติ (ตรงเสาร์)',
+  '2027-05-03': 'ชดเชยวันแรงงานแห่งชาติ',
+  '2027-05-04': 'วันฉัตรมงคล',
+  '2027-05-20': 'วันวิสาขบูชา',
+  '2027-06-03': 'วันเฉลิมพระชนมพรรษา พระราชินี',
+  '2027-07-19': 'ชดเชยวันอาสาฬหบูชา',
+  '2027-07-28': 'วันเฉลิมพระชนมพรรษา ร.10',
+  '2027-08-12': 'วันแม่แห่งชาติ',
+  '2027-10-13': 'วันนวมินทรมหาราช',
+  '2027-10-23': 'วันปิยมหาราช (ตรงเสาร์)',
+  '2027-10-25': 'ชดเชยวันปิยมหาราช',
+  '2027-12-06': 'ชดเชยวันพ่อแห่งชาติ',
+  '2027-12-10': 'วันรัฐธรรมนูญ',
+  '2027-12-31': 'วันสิ้นปี'
+};
+
 const PLAI_LONG_BRIDGES = new Set([
   '2027-01-02','2027-01-03','2027-02-20','2027-02-21','2027-05-01','2027-05-02',
   '2027-07-17','2027-07-18','2027-10-23','2027-10-24','2027-12-04','2027-12-05',
@@ -394,6 +417,8 @@ function openDayModal(key) {
 function openOverviewModal() {
   const { plaiUsed, danUsed } = countStats();
   document.getElementById('overviewQuotaSub').textContent = `Plai ลา ${plaiUsed}/${userData.quota.plai} วัน · Dan ลา ${danUsed}/${userData.quota.dan} วัน`;
+  const icsLabel = currentView === 'plai' ? 'ลงปฏิทิน Plai (.ics)' : currentView === 'dan' ? 'ลงปฏิทิน Dan (.ics)' : 'ลงปฏิทินคู่ (.ics)';
+  document.getElementById('btnExportIcs').textContent = icsLabel;
   document.getElementById('inputQuotaPlai').value = userData.quota.plai;
   document.getElementById('inputQuotaDan').value = userData.quota.dan;
 
@@ -522,6 +547,8 @@ document.getElementById('inputQuotaPlai').addEventListener('change', e => {
   renderCalendar();
   const { plaiUsed, danUsed } = countStats();
   document.getElementById('overviewQuotaSub').textContent = `Plai ลา ${plaiUsed}/${userData.quota.plai} วัน · Dan ลา ${danUsed}/${userData.quota.dan} วัน`;
+  const icsLabel = currentView === 'plai' ? 'ลงปฏิทิน Plai (.ics)' : currentView === 'dan' ? 'ลงปฏิทิน Dan (.ics)' : 'ลงปฏิทินคู่ (.ics)';
+  document.getElementById('btnExportIcs').textContent = icsLabel;
 });
 
 document.getElementById('inputQuotaDan').addEventListener('change', e => {
@@ -530,7 +557,111 @@ document.getElementById('inputQuotaDan').addEventListener('change', e => {
   renderCalendar();
   const { plaiUsed, danUsed } = countStats();
   document.getElementById('overviewQuotaSub').textContent = `Plai ลา ${plaiUsed}/${userData.quota.plai} วัน · Dan ลา ${danUsed}/${userData.quota.dan} วัน`;
+  const icsLabel = currentView === 'plai' ? 'ลงปฏิทิน Plai (.ics)' : currentView === 'dan' ? 'ลงปฏิทิน Dan (.ics)' : 'ลงปฏิทินคู่ (.ics)';
+  document.getElementById('btnExportIcs').textContent = icsLabel;
 });
+
+function nextDayIso(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + 1));
+  return `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}`;
+}
+
+function escapeIcs(text) {
+  return String(text || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+
+function exportCalendarIcs() {
+  const events = [];
+  const calName = currentView === 'plai'
+    ? 'วันหยุด 2570 — Plai'
+    : currentView === 'dan'
+      ? 'วันหยุด 2570 — Dan'
+      : 'วันหยุด 2570 — Plai & Dan';
+
+  // 1. Company holidays based on active view
+  const allHolidayDates = new Set();
+  if (currentView === 'plai') PLAI_HOLIDAYS.forEach(d => allHolidayDates.add(d));
+  else if (currentView === 'dan') {
+    DAN_WEEKDAY_HOLIDAYS.forEach(d => allHolidayDates.add(d));
+    DAN_SAT_NOSUB.forEach(d => allHolidayDates.add(d));
+  } else {
+    PLAI_HOLIDAYS.forEach(d => allHolidayDates.add(d));
+    DAN_WEEKDAY_HOLIDAYS.forEach(d => allHolidayDates.add(d));
+  }
+
+  Array.from(allHolidayDates).sort().forEach(dateKey => {
+    const baseName = HOLIDAY_NAMES[dateKey] || 'วันหยุดประจำปี';
+    let title = baseName;
+    if (currentView === 'compare') {
+      const both = PLAI_HOLIDAYS.has(dateKey) && DAN_WEEKDAY_HOLIDAYS.has(dateKey);
+      title = both ? `[หยุดคู่] ${baseName}` : `[Plai] ${baseName}`;
+    } else if (currentView === 'plai') {
+      title = `[Plai] ${baseName}`;
+    } else {
+      title = `[Dan] ${baseName}`;
+    }
+    events.push({ dateKey, uid: `hol-${currentView}-${dateKey}@holiday2570`, summary: title, desc: 'วันหยุดประจำปี 2570 (2027)' });
+  });
+
+  // 2. Planned leaves & notes
+  Object.keys(userData.days).sort().forEach(dateKey => {
+    const r = userData.days[dateKey];
+    if (!r) return;
+    const includeLeave =
+      (currentView === 'plai' && r.plai) ||
+      (currentView === 'dan' && r.dan) ||
+      (currentView === 'compare' && (r.plai || r.dan));
+    const note = (r.note || '').trim();
+
+    if (includeLeave) {
+      const who = currentView === 'compare'
+        ? (r.plai && r.dan ? 'Plai & Dan' : r.plai ? 'Plai' : 'Dan')
+        : (currentView === 'plai' ? 'Plai' : 'Dan');
+      const summary = note ? `ลาพักร้อน (${who}) · ${note}` : `ลาพักร้อน (${who})`;
+      events.push({ dateKey, uid: `leave-${currentView}-${dateKey}@holiday2570`, summary, desc: note || 'แผนลาพักร้อนปี 2570' });
+    } else if (note) {
+      events.push({ dateKey, uid: `note-${dateKey}@holiday2570`, summary: `โน้ต: ${note}`, desc: note });
+    }
+  });
+
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Holiday2570//PlaiDan//TH',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcs(calName)}`,
+    'X-WR-TIMEZONE:Asia/Bangkok'
+  ];
+
+  events.forEach(ev => {
+    const dtStart = ev.dateKey.replace(/-/g, '');
+    const dtEnd = nextDayIso(ev.dateKey);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${ev.uid}`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${dtStart}`,
+      `DTEND;VALUE=DATE:${dtEnd}`,
+      `SUMMARY:${escapeIcs(ev.summary)}`,
+      `DESCRIPTION:${escapeIcs(ev.desc)}`,
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT'
+    );
+  });
+
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `holiday-2570-${currentView}.ics`;
+  a.click();
+  showToast(`ดาวน์โหลดปฏิทิน ${events.length} รายการ (.ics) แล้ว`);
+}
+
+document.getElementById('btnExportIcs').addEventListener('click', exportCalendarIcs);
 
 document.getElementById('btnExportJson').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(userData, null, 2)], { type: 'application/json' });
